@@ -27,7 +27,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run lint
       - run: bun run typecheck
-      - run: bun run test
+      - run: bun test tests/*.test.mjs
       - name: Check formatting
         # On failure, show exactly what Prettier would change.
         run: |
