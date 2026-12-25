@@ -41,7 +41,6 @@ export type { Theme } from "./hooks/use-theme";
 export {
   applyThemeToElement,
   defaultThemeSelection,
-  findThemePreset,
   isSameTheme,
   readStoredTheme,
   themeAccents,

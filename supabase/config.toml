@@ -1,4 +1,4 @@
-project_id = "xdoofqcilrozsiwxmomw"
+﻿project_id = "nmebcsspxvkswmspgdgm"
 
 [auth]
 site_url = "https://catch-box.vercel.app"
@@ -7,3 +7,4 @@ additional_redirect_urls = [
   "https://catch-box-*-jawadulhadis-projects.vercel.app/**",
   "http://localhost:8080/**",
 ]
+

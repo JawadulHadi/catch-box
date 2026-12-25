@@ -87,8 +87,8 @@ function StatusPage() {
                       <td className="p-4 font-medium">{s.site}</td>
                       <td className="p-4">{s.lastRunAt ? timeAgo(s.lastRunAt) : "Never"}</td>
                       <td className="p-4">{s.lastSuccessAt ? formatDate(s.lastSuccessAt) : "—"}</td>
-                      <td className="p-4 font-mono">{s.approvedCount.toLocaleString("de-DE")}</td>
-                      <td className="p-4 font-mono">{s.failureCount.toLocaleString("de-DE")}</td>
+                      <td className="p-4 font-mono">{s.approvedCount.toLocaleString("en-GB")}</td>
+                      <td className="p-4 font-mono">{s.failureCount.toLocaleString("en-GB")}</td>
                     </tr>
                   ))}
                 </tbody>

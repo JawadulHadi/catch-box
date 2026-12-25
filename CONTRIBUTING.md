@@ -13,7 +13,7 @@ Thanks for helping make scrapers less painful. Please read the [code of conduct]
 
 1. Create a branch named after what you're doing, for example `fix-csv-dates`.
 2. Keep each change small and focused on one thing.
-3. Run `bun run lint`, `bun run typecheck` and `bun run format` before you open a pull request. CI runs the same checks plus a build on every pull request.
+3. Run `bun run lint`, `bun run typecheck`, `bun run test`, and `bun run format` before you open a pull request. CI runs the same checks plus a build on every pull request.
 4. If you add or upgrade a package, use `bun add` (not npm) and commit the updated `bun.lock` with it.
 5. Database changes go in a new file under `supabase/migrations/`, followed by regenerated types (see `AGENTS.md`).
 6. Update the docs that your change affects: `README.md`, the wiki in `docs/wiki`, and `CHANGELOG.md`.

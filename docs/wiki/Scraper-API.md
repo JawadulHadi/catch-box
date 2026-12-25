@@ -36,14 +36,14 @@ The whole body can be up to 256 KB.
 
 Every response is JSON.
 
-| Status | Body                                           | Meaning                                  |
-| ------ | ---------------------------------------------- | ---------------------------------------- |
-| 201    | `{ "ok": true, "id": "…" }`                    | Saved; it's in the inbox                 |
-| 400    | `{ "error": "Invalid payload", "details": … }` | Not JSON, or a field breaks the rules    |
-| 401    | `{ "error": "That key is not valid" }`         | Missing or wrong `x-ingest-key`          |
-| 413    | `{ "error": "Payload is larger than 256 KB" }` | Body too big                             |
-| 500    | `{ "error": "…" }`                             | Catchbox couldn't save it; try again     |
-| 503    | `{ "error": "…" }`                             | This deployment has no database settings |
+| Status | Body                                                                                   | Meaning                                  |
+| ------ | -------------------------------------------------------------------------------------- | ---------------------------------------- |
+| 201    | `{ "ok": true, "id": "…" }`                                                            | Saved; it's in the inbox                 |
+| 400    | `{ "error": "Invalid payload", "details": … }`                                         | Not JSON, or a field breaks the rules    |
+| 401    | `{ "error": "Missing x-ingest-key header" }` or `{ "error": "That key is not valid" }` | Missing or wrong `x-ingest-key`          |
+| 413    | `{ "error": "Payload is larger than 256 KB" }`                                         | Body too big                             |
+| 500    | `{ "error": "…" }`                                                                     | Catchbox couldn't save it; try again     |
+| 503    | `{ "error": "…" }`                                                                     | This deployment has no database settings |
 
 ## Example with curl
 

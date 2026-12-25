@@ -52,6 +52,7 @@ function FixPage() {
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [pageText, setPageText] = useState("");
   const [suggestions, setSuggestions] = useState<Record<string, FieldSuggestion>>({});
+  const [aiUsed, setAiUsed] = useState(false);
   const runSuggest = useServerFn(suggestFieldValues);
   const runSheetSync = useServerFn(syncSheet);
 
@@ -70,17 +71,35 @@ function FixPage() {
   function valueFor(key: string): string {
     if (key in edits) return edits[key] ?? "";
     const original = data?.raw_payload[key];
-    return original === null || original === undefined ? "" : String(original);
+    if (original === null || original === undefined) return "";
+    return Array.isArray(original) ? original.map(String).join("\n") : String(original);
   }
 
   const approve = useMutation({
     mutationFn: async () => {
       const payload: Record<string, unknown> = {};
+      const stillMissing: string[] = [];
       for (const key of fields) {
         const value = valueFor(key).trim();
-        payload[key] = value === "" ? null : value;
+        const original = data?.raw_payload[key];
+        if (Array.isArray(original)) {
+          const values = value
+            .split("\n")
+            .map((item) => item.trim())
+            .filter(Boolean);
+          payload[key] = values;
+          if (values.length === 0 && data?.missing_fields.includes(key)) stillMissing.push(key);
+        } else if (value === "") {
+          payload[key] = null;
+          if (data?.missing_fields.includes(key)) stillMissing.push(key);
+        } else {
+          payload[key] = value;
+        }
       }
-      await approveCatch(id, payload);
+      if (stillMissing.length > 0) {
+        throw new Error("Fill in every missing field before approving.");
+      }
+      await approveCatch(id, payload, aiUsed ? "ai_assisted" : "manual");
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["catches"] });
@@ -122,6 +141,7 @@ function FixPage() {
       setSuggestions(byField);
       setEdits((current) => ({ ...current, ...fills }));
       const filled = Object.keys(fills).length;
+      if (list.length > 0) setAiUsed(true);
       toast.success(
         filled
           ? `Filled in ${filled} ${filled === 1 ? "field" : "fields"}. Please check before approving.`
@@ -246,15 +266,27 @@ function FixPage() {
                 return (
                   <div key={key}>
                     <Label htmlFor={`field-${key}`}>{prettyLabel(key)}</Label>
-                    <Input
-                      id={`field-${key}`}
-                      value={valueFor(key)}
-                      placeholder={`Type the ${prettyLabel(key).toLowerCase()}`}
-                      onChange={(event) =>
-                        setEdits((current) => ({ ...current, [key]: event.target.value }))
-                      }
-                      className="mt-2"
-                    />
+                    {Array.isArray(data.raw_payload[key]) ? (
+                      <Textarea
+                        id={`field-${key}`}
+                        value={valueFor(key)}
+                        placeholder={`Enter one ${prettyLabel(key).toLowerCase()} per line`}
+                        onChange={(event) =>
+                          setEdits((current) => ({ ...current, [key]: event.target.value }))
+                        }
+                        className="mt-2 min-h-24"
+                      />
+                    ) : (
+                      <Input
+                        id={`field-${key}`}
+                        value={valueFor(key)}
+                        placeholder={`Type the ${prettyLabel(key).toLowerCase()}`}
+                        onChange={(event) =>
+                          setEdits((current) => ({ ...current, [key]: event.target.value }))
+                        }
+                        className="mt-2"
+                      />
+                    )}
                     {hint ? (
                       <p className="mt-1 text-xs text-muted-foreground">
                         <span className="font-medium text-foreground">
@@ -270,7 +302,13 @@ function FixPage() {
             </div>
 
             <div className="mt-8 flex flex-wrap gap-3">
-              <Button onClick={() => approve.mutate()} disabled={approve.isPending}>
+              <Button
+                onClick={() => approve.mutate()}
+                disabled={approve.isPending || missingCount > 0}
+                title={
+                  missingCount > 0 ? "Fill in every missing field before approving" : undefined
+                }
+              >
                 <Check className="size-4" />
                 {approve.isPending ? "Approving…" : "Approve"}
               </Button>
@@ -289,7 +327,7 @@ function FixPage() {
             </div>
             <p className="mt-4 text-xs text-muted-foreground">
               Approving saves the record and closes this item in one step — it can never end up half
-              saved.
+              saved. Fill every missing field before approving.
             </p>
           </Card>
         </div>

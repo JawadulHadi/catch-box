@@ -16,12 +16,13 @@ export type Database = {
           id: string;
           missing_fields: string[];
           owner_id: string;
-          raw_payload: Json;
+          raw_payload: NonNullable<Json>;
           resolved_at: string | null;
           site: string;
           status: Database["public"]["Enums"]["catch_status"];
           url: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           error_trace?: string | null;
@@ -29,7 +30,7 @@ export type Database = {
           id?: string;
           missing_fields?: string[];
           owner_id?: string;
-          raw_payload?: Json;
+          raw_payload?: NonNullable<Json>;
           resolved_at?: string | null;
           site: string;
           status?: Database["public"]["Enums"]["catch_status"];
@@ -42,7 +43,7 @@ export type Database = {
           id?: string;
           missing_fields?: string[];
           owner_id?: string;
-          raw_payload?: Json;
+          raw_payload?: NonNullable<Json>;
           resolved_at?: string | null;
           site?: string;
           status?: Database["public"]["Enums"]["catch_status"];
@@ -58,6 +59,7 @@ export type Database = {
           owner_id: string;
           rotated_at: string | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           key_hash: string;
@@ -82,6 +84,7 @@ export type Database = {
           refresh_token_ciphertext: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           owner_id?: string;
@@ -100,7 +103,7 @@ export type Database = {
       };
       scraped_warehouse: {
         Row: {
-          data: Json;
+          data: NonNullable<Json>;
           extracted_at: string;
           id: string;
           owner_id: string;
@@ -108,8 +111,9 @@ export type Database = {
           source_record_id: string | null;
           url: string;
         };
+        ComputedFields: never;
         Insert: {
-          data?: Json;
+          data?: NonNullable<Json>;
           extracted_at?: string;
           id?: string;
           owner_id?: string;
@@ -118,7 +122,7 @@ export type Database = {
           url: string;
         };
         Update: {
-          data?: Json;
+          data?: NonNullable<Json>;
           extracted_at?: string;
           id?: string;
           owner_id?: string;
@@ -131,6 +135,7 @@ export type Database = {
       scraper_alerts: {
         Row: {
           created_at: string;
+          emailed_at: string | null;
           failures_in_window: number;
           id: string;
           owner_id: string;
@@ -138,8 +143,10 @@ export type Database = {
           site: string;
           status: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
+          emailed_at?: string | null;
           failures_in_window: number;
           id?: string;
           owner_id: string;
@@ -149,6 +156,7 @@ export type Database = {
         };
         Update: {
           created_at?: string;
+          emailed_at?: string | null;
           failures_in_window?: number;
           id?: string;
           owner_id?: string;
@@ -170,6 +178,7 @@ export type Database = {
           schedule: string;
           site: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           failure_count?: number;
@@ -197,7 +206,7 @@ export type Database = {
       scraper_recipes: {
         Row: {
           created_at: string;
-          fields: Json;
+          fields: NonNullable<Json>;
           id: string;
           last_result: string | null;
           last_run_at: string | null;
@@ -205,9 +214,10 @@ export type Database = {
           site: string;
           start_url: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
-          fields?: Json;
+          fields?: NonNullable<Json>;
           id?: string;
           last_result?: string | null;
           last_run_at?: string | null;
@@ -217,7 +227,7 @@ export type Database = {
         };
         Update: {
           created_at?: string;
-          fields?: Json;
+          fields?: NonNullable<Json>;
           id?: string;
           last_result?: string | null;
           last_run_at?: string | null;
@@ -236,6 +246,7 @@ export type Database = {
           ran_at: string;
           site: string;
         };
+        ComputedFields: never;
         Insert: {
           duration_ms?: number | null;
           id?: string;
@@ -263,6 +274,7 @@ export type Database = {
           spreadsheet_id: string;
           spreadsheet_url: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           last_error?: string | null;
@@ -303,7 +315,7 @@ export type Database = {
         Args: { p_data: Json; p_record_id: string };
         Returns: string;
       };
-      seed_demo_data: { Args: never; Returns: undefined };
+      seed_demo_data: { Args: Record<PropertyKey, never>; Returns: undefined };
     };
     Enums: {
       catch_reason: "page_changed" | "blocked" | "missing_info" | "other";

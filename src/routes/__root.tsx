@@ -80,18 +80,21 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Catchbox — a safety net for your scrapers" },
+      { title: "Catchbox — catch scraper failures before they become bad data" },
       {
         name: "description",
         content:
-          "When your scraper gets confused, a person fixes it before bad data ever reaches you.",
+          "Catch failed web scrapes, review incomplete records, and approve only data you trust.",
       },
       { name: "author", content: "Catchbox" },
-      { property: "og:title", content: "Catchbox — a safety net for your scrapers" },
+      {
+        property: "og:title",
+        content: "Catchbox — catch scraper failures before they become bad data",
+      },
       {
         property: "og:description",
         content:
-          "When your scraper gets confused, a person fixes it before bad data ever reaches you.",
+          "Catch failed web scrapes, review incomplete records, and approve only data you trust.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

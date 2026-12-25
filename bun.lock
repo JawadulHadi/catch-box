@@ -3,8 +3,9 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "tanstack_start_ts",
+      "name": "catchbox",
       "dependencies": {
+        "@ai-sdk/gateway": "^4.0.96",
         "@hookform/resolvers": "^5.2.2",
         "@radix-ui/react-accordion": "1.2.20",
         "@radix-ui/react-alert-dialog": "1.1.23",

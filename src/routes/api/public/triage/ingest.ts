@@ -1,24 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { z } from "zod";
 
 import { isSupabaseConfigured } from "@/integrations/supabase/env";
+import { INGEST_MAX_BODY_BYTES, ingestPayloadSchema } from "@/lib/ingest-schema";
 import type { Json } from "@/integrations/supabase/types";
-
-const payloadSchema = z.object({
-  url: z
-    .string()
-    .url()
-    .max(2000)
-    .regex(/^https?:\/\//i, "Use an http(s) address"),
-  site: z.string().min(1).max(200).optional(),
-  reason: z.enum(["page_changed", "blocked", "missing_info", "other"]).optional(),
-  got: z.record(z.unknown()).optional(),
-  missing: z.array(z.string().max(120)).max(50).optional(),
-  error: z.string().max(8000).optional(),
-});
-
-// Generous for a page's worth of captured fields; stops someone streaming megabytes at the key.
-const MAX_BODY_BYTES = 256 * 1024;
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -32,8 +16,8 @@ async function ingest(request: Request): Promise<Response> {
   if (!ingestKey) return json({ error: "Missing x-ingest-key header" }, 401);
 
   const text = await request.text();
-  if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) {
-    return json({ error: `Payload is larger than ${MAX_BODY_BYTES / 1024} KB` }, 413);
+  if (new TextEncoder().encode(text).length > INGEST_MAX_BODY_BYTES) {
+    return json({ error: `Payload is larger than ${INGEST_MAX_BODY_BYTES / 1024} KB` }, 413);
   }
   let payload: unknown = null;
   try {
@@ -41,7 +25,7 @@ async function ingest(request: Request): Promise<Response> {
   } catch {
     // Falls through to the schema check, which reports it as an invalid payload.
   }
-  const parsed = payloadSchema.safeParse(payload);
+  const parsed = ingestPayloadSchema.safeParse(payload);
   if (!parsed.success) {
     return json({ error: "Invalid payload", details: parsed.error.flatten() }, 400);
   }
@@ -64,7 +48,12 @@ async function ingest(request: Request): Promise<Response> {
     ...(body.error ? { p_error: body.error } : {}),
   });
 
-  if (error) return json({ error: "Could not save that catch" }, 500);
+  if (error) {
+    if (/rate limit/i.test(error.message)) {
+      return json({ error: "Too many catches sent too quickly. Try again in a few minutes." }, 429);
+    }
+    return json({ error: "Could not save that catch" }, 500);
+  }
   if (!id) return json({ error: "That key is not valid" }, 401);
 
   return json({ ok: true, id }, 201);

@@ -43,7 +43,7 @@ export const Route = createFileRoute("/auth")({
 });
 
 /** Which sign-in methods the Supabase project has switched on. */
-async function fetchProviders(): Promise<{ google: boolean; email: boolean }> {
+async function fetchProviders(): Promise<{ google: boolean }> {
   const response = await fetch(`${supabaseUrl()}/auth/v1/settings`, {
     headers: { apikey: supabasePublishableKey() ?? "" },
   });
@@ -51,7 +51,6 @@ async function fetchProviders(): Promise<{ google: boolean; email: boolean }> {
   const settings = (await response.json()) as { external?: Record<string, boolean> };
   return {
     google: settings.external?.["google"] === true,
-    email: settings.external?.["email"] === true,
   };
 }
 

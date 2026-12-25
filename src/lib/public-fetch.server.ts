@@ -92,7 +92,37 @@ export function assertPublicUrl(raw: string): void {
 }
 
 const MAX_REDIRECTS = 5;
-const MAX_BYTES = 5 * 1024 * 1024;
+export const MAX_PAGE_BYTES = 5 * 1024 * 1024;
+
+async function readLimitedBody(response: Response): Promise<string> {
+  if (!response.body) return "";
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_PAGE_BYTES) {
+        await reader.cancel();
+        throw new Error("That page is larger than 5 MB.");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
 
 /** GETs a public page, following up to five redirects with every hop re-checked. */
 export async function fetchPublicPage(startUrl: string): Promise<{ status: number; html: string }> {
@@ -122,12 +152,12 @@ export async function fetchPublicPage(startUrl: string): Promise<{ status: numbe
       continue;
     }
     const length = Number(response.headers.get("content-length") ?? 0);
-    if (length > MAX_BYTES) {
+    if (length > MAX_PAGE_BYTES) {
       await response.body?.cancel();
       throw new Error("That page is larger than 5 MB.");
     }
-    const html = await response.text();
-    return { status: response.status, html: html.slice(0, MAX_BYTES) };
+    const html = await readLimitedBody(response);
+    return { status: response.status, html };
   }
   throw new Error(`The page redirected more than ${MAX_REDIRECTS} times.`);
 }

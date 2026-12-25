@@ -47,9 +47,17 @@ function asRecord(value: unknown): Record<string, unknown> {
     : {};
 }
 
+const DEMO_SEED_KEY = "catchbox.demoSeeded.v1";
+
 export async function seedExamples(): Promise<void> {
+  if (typeof window !== "undefined" && window.localStorage.getItem(DEMO_SEED_KEY) === "1") {
+    return;
+  }
   const { error } = await supabase.rpc("seed_demo_data");
   if (error) throw new Error(error.message);
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem(DEMO_SEED_KEY, "1");
+  }
 }
 
 export async function fetchCatches(status: CatchStatus = "pending"): Promise<CatchItem[]> {
@@ -81,12 +89,31 @@ export async function fetchCatch(id: string): Promise<CatchItem | null> {
   return { ...data, raw_payload: asRecord(data.raw_payload) } as CatchItem;
 }
 
-export async function approveCatch(id: string, values: Record<string, unknown>): Promise<void> {
+export async function approveCatch(
+  id: string,
+  values: Record<string, unknown>,
+  resolutionSource: "manual" | "ai_assisted" = "manual",
+): Promise<void> {
   const { error } = await supabase.rpc("promote_triage_record", {
     p_record_id: id,
     p_data: values as Json,
+    p_resolution_source: resolutionSource,
   });
-  if (error) throw new Error(error.message);
+  if (error) {
+    // Backward compatible with databases that don't have the audit-field migration yet.
+    if (
+      /function .*promote_triage_record/i.test(error.message) &&
+      /does not exist/i.test(error.message)
+    ) {
+      const fallback = await supabase.rpc("promote_triage_record", {
+        p_record_id: id,
+        p_data: values as Json,
+      });
+      if (fallback.error) throw new Error(fallback.error.message);
+      return;
+    }
+    throw new Error(error.message);
+  }
 }
 
 export async function discardCatch(id: string): Promise<void> {
@@ -142,15 +169,6 @@ export async function rotateIngestKey(): Promise<IngestKeyState> {
   const { data, error } = await supabase.rpc("ensure_ingest_key", { p_rotate: true });
   if (error) throw new Error(error.message);
   return asKeyState(data);
-}
-
-export async function countPendingCatches(): Promise<number> {
-  const { count, error } = await supabase
-    .from("human_triage_queue")
-    .select("id", { count: "exact", head: true })
-    .eq("status", "pending");
-  if (error) throw new Error(error.message);
-  return count ?? 0;
 }
 
 export type ScraperAlert = {
@@ -227,7 +245,8 @@ export type Recipe = {
   id: string;
   site: string;
   start_url: string;
-  fields: { name: string; selector: string; attr?: string }[];
+  fields: { name: string; selector: string; attr?: string; multiple?: boolean }[];
+  pagination: { nextSelector?: string; maxPages: number };
   last_run_at: string | null;
   last_result: string | null;
 };
@@ -238,10 +257,27 @@ export async function fetchRecipes(): Promise<Recipe[]> {
     .select("id, site, start_url, fields, last_run_at, last_result")
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
-  return (data ?? []).map((row) => ({
-    ...row,
-    fields: Array.isArray(row.fields) ? (row.fields as Recipe["fields"]) : [],
-  }));
+  return (data ?? []).map((row) => {
+    const stored = row.fields;
+    if (Array.isArray(stored)) {
+      return {
+        ...row,
+        fields: stored as Recipe["fields"],
+        pagination: { maxPages: 1 },
+      };
+    }
+    const config = stored && typeof stored === "object" ? stored : {};
+    const fields = config["fields"];
+    const pagination = config["pagination"];
+    return {
+      ...row,
+      fields: Array.isArray(fields) ? (fields as Recipe["fields"]) : [],
+      pagination:
+        pagination && typeof pagination === "object"
+          ? (pagination as Recipe["pagination"])
+          : { maxPages: 1 },
+    };
+  });
 }
 
 export async function deleteRecipe(id: string): Promise<void> {
@@ -269,7 +305,7 @@ export async function fetchScraperHistory(): Promise<ScraperHistory[]> {
       .select("site, outcome, duration_ms, ran_at")
       .gte("ran_at", since)
       .order("ran_at", { ascending: true }),
-    supabase.from("scraped_warehouse").select("site"),
+    supabase.from("scraped_warehouse").select("site").gte("extracted_at", since),
   ]);
   if (runs.error) throw new Error(runs.error.message);
   if (approved.error) throw new Error(approved.error.message);

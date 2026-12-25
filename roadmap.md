@@ -11,5 +11,6 @@
 - [x] Reusable Catchbox light/dark design system and theme showcase
 - [x] Glass themes: dark/light × 5 accents × solid/glass, 8 featured combinations, Appearance menu, no flash on load
 - [x] Local setup that works end to end: real lockfile, complete `.env.example`, `check-env`
-- [x] Runs on Vercel + Supabase: cookie sessions, email-link and Google sign-in, no service role key, hashed personal keys, AI suggestions through Vercel AI Gateway, direct Google Sheets OAuth
+- [x] Runs on Vercel + Supabase: cookie sessions, email-link and Google sign-in, no service role key, hashed personal keys, AI suggestions wired through Vercel AI Gateway, direct Google Sheets OAuth
+- [x] Approve requires every missing field (blocked in the UI and enforced in the database)
 - [ ] Custom email sender (SMTP) so sign-in links reach anyone, not only the Supabase team

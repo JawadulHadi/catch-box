@@ -1,4 +1,4 @@
-# Deployment
+﻿# Deployment
 
 ## Run it locally
 
@@ -17,8 +17,8 @@ Add packages with `bun add`, not npm, so `bun.lock` stays the only lockfile.
 
 | Variable                                    | Required | Used for                                                          |
 | ------------------------------------------- | -------- | ----------------------------------------------------------------- |
-| `VITE_SUPABASE_URL`                         | Yes      | Everything. Supabase → Project Settings → API                     |
-| `VITE_SUPABASE_PUBLISHABLE_KEY`             | Yes      | Everything. The `sb_publishable_…` key, safe in the browser       |
+| `VITE_SUPABASE_URL`                         | Yes      | Everything. Supabase â†’ Project Settings â†’ API                 |
+| `VITE_SUPABASE_PUBLISHABLE_KEY`             | Yes      | Everything. The `sb_publishable_â€¦` key, safe in the browser     |
 | `AI_GATEWAY_API_KEY` or `VERCEL_OIDC_TOKEN` | No       | AI suggestions on local runs. Not needed on Vercel                |
 | `AI_MODEL`                                  | No       | Any AI Gateway model id. Default `anthropic/claude-sonnet-5.5`    |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`  | No       | Google Sheets sync                                                |
@@ -40,14 +40,14 @@ What happens during a Vercel build (`vercel.json`):
 2. Build: `npm run build`. Nitro sees it's on Vercel and writes `.vercel/output`.
 3. Vercel serves the static files and runs the server as Node.js 24 functions.
 
-Variables are set under Project → Settings → Environment Variables. `VITE_` variables are baked into the browser bundle at build time, so redeploy after changing them.
+Variables are set under Project â†’ Settings â†’ Environment Variables. `VITE_` variables are baked into the browser bundle at build time, so redeploy after changing them.
 
 ## Supabase settings
 
 `supabase/config.toml` records the sign-in addresses Supabase allows: the production site, preview deployments, and `http://localhost:8080`. To push changes to them:
 
 ```bash
-npx supabase config push --project-ref xdoofqcilrozsiwxmomw
+npx supabase config push --project-ref nmebcsspxvkswmspgdgm
 ```
 
 The command shows a diff and asks before changing anything. Settings not listed in the file are left alone.
@@ -56,15 +56,15 @@ The command shows a diff and asks before changing anything. Settings not listed 
 
 ### Google sign-in
 
-1. Google Cloud → APIs & Services → Credentials → **Create OAuth client ID** → Web application.
-2. Authorized redirect URI: `https://xdoofqcilrozsiwxmomw.supabase.co/auth/v1/callback`.
-3. Supabase → Authentication → Sign In / Providers → **Google**: switch it on and paste the client ID and secret.
+1. Google Cloud â†’ APIs & Services â†’ Credentials â†’ **Create OAuth client ID** â†’ Web application.
+2. Authorized redirect URI: `https://nmebcsspxvkswmspgdgm.supabase.co/auth/v1/callback`.
+3. Supabase â†’ Authentication â†’ Sign In / Providers â†’ **Google**: switch it on and paste the client ID and secret.
 
 The Google button shows up on the sign-in page by itself.
 
 ### Email sign-in for everyone
 
-Supabase's built-in email sender only reaches members of the Supabase team, a few times an hour. Add your own SMTP server under Supabase → Authentication → Emails → SMTP settings.
+Supabase's built-in email sender only reaches members of the Supabase team, a few times an hour. Add your own SMTP server under Supabase â†’ Authentication â†’ Emails â†’ SMTP settings.
 
 ### Google Sheets
 
@@ -74,4 +74,4 @@ Supabase's built-in email sender only reaches members of the Supabase team, a fe
 
 ### AI suggestions
 
-On Vercel, AI suggestions sign in to AI Gateway with the deployment's own OIDC token. Vercel serves AI Gateway requests only when the team has a card on file, which also unlocks the free monthly credits: Vercel → AI Gateway → add a card.
+On Vercel, AI suggestions sign in to AI Gateway with the deployment's own OIDC token. Vercel serves AI Gateway requests only when the team has a card on file, which also unlocks the free monthly credits: Vercel â†’ AI Gateway â†’ add a card.

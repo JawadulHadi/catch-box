@@ -1,10 +1,22 @@
+import { createGateway } from "@ai-sdk/gateway";
 import { generateText, Output } from "ai";
 import { z } from "zod";
 
 import type { FieldSuggestion } from "./suggest-types";
+import {
+  DEFAULT_MODEL,
+  MAX_FIELDS,
+  MAX_PAGE_TEXT_CHARS,
+  resolveModelId,
+  SUGGEST_TIMEOUT_MS,
+} from "./suggest-guardrails";
 
-// Model strings go through Vercel AI Gateway. Override with AI_MODEL (any gateway model id).
-const DEFAULT_MODEL = "anthropic/claude-sonnet-5.5";
+function getGateway() {
+  const apiKey = process.env["AI_GATEWAY_API_KEY"];
+  // On Vercel the OIDC token is available to the runtime; locally it can be set via
+  // `vercel env pull .env.local` (short-lived).
+  return createGateway(apiKey ? { apiKey } : {});
+}
 
 const suggestionSchema = z.object({
   suggestions: z.array(
@@ -50,17 +62,20 @@ export async function suggestMissingValues(input: {
   errorTrace: string | null;
   pageText: string;
 }): Promise<FieldSuggestion[]> {
-  const emptyFields = input.fields.filter((key) => {
+  const fields = input.fields.slice(0, MAX_FIELDS);
+  const emptyFields = fields.filter((key) => {
     const value = input.got[key];
     return value === null || value === undefined || value === "";
   });
 
   let output: z.infer<typeof suggestionSchema>;
   try {
+    const gateway = getGateway();
     const result = await generateText({
-      model: process.env["AI_MODEL"] || DEFAULT_MODEL,
+      model: gateway(resolveModelId(process.env["AI_MODEL"])),
       output: Output.object({ schema: suggestionSchema }),
       maxRetries: 1,
+      abortSignal: AbortSignal.timeout(SUGGEST_TIMEOUT_MS),
       system: [
         "You help a person repair a web scrape that failed to capture some fields.",
         "Suggest values ONLY from the evidence given: the page text and what the scraper captured.",
@@ -70,11 +85,11 @@ export async function suggestMissingValues(input: {
       prompt: [
         `Site: ${input.site}`,
         `URL: ${input.url}`,
-        `Fields to fill: ${JSON.stringify(emptyFields.length ? emptyFields : input.fields)}`,
+        `Fields to fill: ${JSON.stringify((emptyFields.length ? emptyFields : fields).slice(0, MAX_FIELDS))}`,
         `What the scraper captured: ${JSON.stringify(input.got)}`,
         `Error: ${input.errorTrace ?? "none"}`,
         "Page text (may be empty):",
-        input.pageText.slice(0, 20000) || "(none provided)",
+        input.pageText.slice(0, MAX_PAGE_TEXT_CHARS) || "(none provided)",
       ].join("\n"),
     });
     output = result.output;
@@ -92,10 +107,13 @@ export async function suggestMissingValues(input: {
       throw new Error("AI suggestions aren't set up on this server yet.");
     if (status === 429) throw new Error("The AI is busy right now. Try again in a minute.");
     if (status === 402) throw new Error("The AI credits for this app are used up.");
+    if (name === "AbortError" || /timeout|timed out|aborted/i.test(describe(error))) {
+      throw new Error("The AI took too long to answer. Try again.");
+    }
     throw new Error("We couldn't get suggestions right now. Try again.");
   }
 
-  const allowed = new Set(input.fields);
+  const allowed = new Set(fields);
   return output.suggestions
     .filter((s) => allowed.has(s.field))
     .map((s) => ({ ...s, evidence: s.evidence.slice(0, 300) }));

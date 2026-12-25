@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { Plus, Trash2, Play } from "lucide-react";
+import { Plus, Trash2, Play, SearchCheck } from "lucide-react";
 import { toast } from "sonner";
 
 import { AppShell } from "@/components/app-shell";
@@ -12,6 +12,8 @@ import { Input } from "@/design-system/catchbox/components/input";
 import { Label } from "@/design-system/catchbox/components/label";
 import { deleteRecipe, fetchRecipes } from "@/lib/catchbox-service";
 import { runRecipe, saveRecipe } from "@/lib/recipes.functions";
+import { previewRecipe } from "@/lib/recipe-preview.functions";
+import { MAX_PAGINATION_PAGES } from "@/lib/recipe-extractor";
 import { timeAgo } from "@/lib/format";
 
 const description =
@@ -31,18 +33,27 @@ export const Route = createFileRoute("/_authenticated/builder")({
   component: BuilderPage,
 });
 
-type FieldDraft = { name: string; selector: string; attr: string };
-const emptyField: FieldDraft = { name: "", selector: "", attr: "" };
+type FieldDraft = { name: string; selector: string; attr: string; multiple: boolean };
+const emptyField: FieldDraft = { name: "", selector: "", attr: "", multiple: false };
 
 function BuilderPage() {
   const queryClient = useQueryClient();
   const save = useServerFn(saveRecipe);
   const run = useServerFn(runRecipe);
+  const preview = useServerFn(previewRecipe);
   const { data: recipes } = useQuery({ queryKey: ["recipes"], queryFn: fetchRecipes });
 
   const [site, setSite] = useState("");
   const [startUrl, setStartUrl] = useState("");
-  const [fields, setFields] = useState<FieldDraft[]>([{ name: "title", selector: "h1", attr: "" }]);
+  const [nextSelector, setNextSelector] = useState("");
+  const [maxPages, setMaxPages] = useState(1);
+  const [fields, setFields] = useState<FieldDraft[]>([
+    { name: "title", selector: "h1", attr: "", multiple: false },
+  ]);
+  const [previewResult, setPreviewResult] = useState<{
+    pagesFetched: number;
+    fields: { name: string; matches: number; values: string[]; truncated: boolean }[];
+  } | null>(null);
 
   function refresh() {
     void queryClient.invalidateQueries();
@@ -56,17 +67,47 @@ function BuilderPage() {
           startUrl,
           fields: fields
             .filter((f) => f.name && f.selector)
-            .map((f) => ({ name: f.name, selector: f.selector, attr: f.attr || undefined })),
+            .map((f) => ({
+              name: f.name,
+              selector: f.selector,
+              attr: f.attr || undefined,
+              multiple: f.multiple,
+            })),
         },
       }),
     onSuccess: () => {
       toast.success("Scraper saved. Press “Run now” to try it.");
       setSite("");
       setStartUrl("");
+      setNextSelector("");
+      setMaxPages(1);
       setFields([{ ...emptyField }]);
       refresh();
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : "We couldn't save that."),
+  });
+
+  const previewMutation = useMutation({
+    mutationFn: () =>
+      preview({
+        data: {
+          startUrl,
+          pagination: {
+            ...(nextSelector.trim() ? { nextSelector: nextSelector.trim() } : {}),
+            maxPages,
+          },
+          fields: fields
+            .filter((field) => field.name && field.selector)
+            .map((field) => ({
+              name: field.name,
+              selector: field.selector,
+              attr: field.attr || undefined,
+              multiple: field.multiple,
+            })),
+        },
+      }),
+    onSuccess: (result) => setPreviewResult(result),
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Preview failed."),
   });
 
   const runMutation = useMutation({
@@ -130,10 +171,40 @@ function BuilderPage() {
                 required
               />
             </div>
+            <div className="space-y-3 rounded-lg border border-border p-4">
+              <Label htmlFor="next-selector">Pagination (optional)</Label>
+              <p className="text-xs text-muted-foreground">
+                Set a CSS selector for the next-page link, such as <code>a.next</code>. The hard cap
+                is {MAX_PAGINATION_PAGES} pages per run.
+              </p>
+              <Input
+                id="next-selector"
+                value={nextSelector}
+                onChange={(event) => setNextSelector(event.target.value)}
+                placeholder="a.next"
+                className="font-mono"
+              />
+              <Label htmlFor="max-pages">Maximum pages</Label>
+              <Input
+                id="max-pages"
+                type="number"
+                min={1}
+                max={MAX_PAGINATION_PAGES}
+                value={maxPages}
+                onChange={(event) =>
+                  setMaxPages(
+                    Math.min(MAX_PAGINATION_PAGES, Math.max(1, Number(event.target.value) || 1)),
+                  )
+                }
+              />
+            </div>
             <div className="space-y-3">
               <Label>What to pick up</Label>
               {fields.map((f, i) => (
-                <div key={i} className="grid grid-cols-[1fr_1.4fr_0.8fr_auto] gap-2">
+                <div
+                  key={i}
+                  className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1.4fr_0.8fr_auto_auto]"
+                >
                   <Input
                     aria-label="Field name"
                     value={f.name}
@@ -153,6 +224,14 @@ function BuilderPage() {
                     onChange={(e) => updateField(i, { attr: e.target.value })}
                     placeholder="text"
                   />
+                  <label className="flex items-center gap-1 text-xs text-muted-foreground">
+                    <input
+                      type="checkbox"
+                      checked={f.multiple}
+                      onChange={(e) => updateField(i, { multiple: e.target.checked })}
+                    />
+                    All matches
+                  </label>
                   <Button
                     type="button"
                     variant="ghost"
@@ -165,8 +244,8 @@ function BuilderPage() {
                 </div>
               ))}
               <p className="text-xs text-muted-foreground">
-                Leave the last box empty to take the visible text, or type e.g. <code>href</code> or{" "}
-                <code>src</code>.
+                Leave the attribute empty for visible text, or use <code>href</code> or{" "}
+                <code>src</code>. Select “All matches” to collect every matching value as a list.
               </p>
               <Button
                 type="button"
@@ -177,9 +256,50 @@ function BuilderPage() {
                 <Plus className="size-4" /> Add a field
               </Button>
             </div>
-            <Button type="submit" disabled={saveMutation.isPending}>
-              {saveMutation.isPending ? "Saving…" : "Save scraper"}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={
+                  previewMutation.isPending ||
+                  !startUrl ||
+                  !fields.some((f) => f.name && f.selector)
+                }
+                onClick={() => previewMutation.mutate()}
+              >
+                <SearchCheck className="size-4" />
+                {previewMutation.isPending ? "Testing selectors…" : "Test selectors"}
+              </Button>
+              <Button type="submit" disabled={saveMutation.isPending}>
+                {saveMutation.isPending ? "Saving…" : "Save scraper"}
+              </Button>
+            </div>
+            {previewResult ? (
+              <Card className="space-y-3 border-border bg-surface p-4">
+                <p className="text-sm font-medium">
+                  Previewed {previewResult.pagesFetched} page(s)
+                </p>
+                {previewResult.fields.map((field) => (
+                  <div key={field.name} className="border-t border-border pt-2 text-sm">
+                    <p className="font-medium">
+                      {field.name}: {field.matches} match(es)
+                    </p>
+                    {field.values.length ? (
+                      <ul className="mt-1 list-disc pl-5 text-muted-foreground">
+                        {field.values.map((value, index) => (
+                          <li key={`${index}-${value}`}>{value}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="mt-1 text-destructive">No values found for this selector.</p>
+                    )}
+                    {field.truncated ? (
+                      <p className="text-xs text-muted-foreground">Showing first 10 values.</p>
+                    ) : null}
+                  </div>
+                ))}
+              </Card>
+            ) : null}
           </form>
         </Card>
 
@@ -197,7 +317,7 @@ function BuilderPage() {
                     <p className="font-medium">{r.site}</p>
                     <p className="truncate text-sm text-muted-foreground">{r.start_url}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {r.fields.map((f) => f.name).join(", ")} ·{" "}
+                      {r.fields.map((f) => f.name).join(", ")} · {r.pagination.maxPages} page cap ·{" "}
                       {r.last_run_at
                         ? `last run ${timeAgo(r.last_run_at)} (${r.last_result === "approved" ? "all good" : "caught"})`
                         : "not run yet"}

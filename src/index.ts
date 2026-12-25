@@ -45,7 +45,6 @@ export type { Theme } from "./design-system/catchbox/hooks/use-theme";
 export {
   applyThemeToElement,
   defaultThemeSelection,
-  findThemePreset,
   isSameTheme,
   readStoredTheme,
   themeAccents,
