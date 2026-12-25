@@ -6,20 +6,11 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Json } from "@/integrations/supabase/types";
 import { assertPublicUrl, fetchPublicPage } from "./public-fetch.server";
 import { syncSheetForUser } from "./sheets.server";
+import { recipeSchema, savedRecipeConfigSchema } from "./recipe-schema";
+import type { RecipeField } from "./recipe-schema";
+import { crawlPages, extractFields, mergePageFields, nextPageUrl } from "./recipe-extractor";
 
-const fieldSchema = z.object({
-  name: z.string().trim().min(1).max(60),
-  selector: z.string().trim().min(1).max(300),
-  attr: z.string().trim().max(40).optional(),
-});
-
-export type RecipeField = z.infer<typeof fieldSchema>;
-
-const recipeSchema = z.object({
-  site: z.string().trim().min(1).max(100),
-  startUrl: z.string().trim().url().max(2000),
-  fields: z.array(fieldSchema).min(1).max(30),
-});
+export type { RecipeField };
 
 export const saveRecipe = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -31,7 +22,10 @@ export const saveRecipe = createServerFn({ method: "POST" })
     const row = {
       site: data.site,
       start_url: data.startUrl,
-      fields: data.fields as unknown as Json,
+      fields: {
+        fields: data.fields,
+        pagination: data.pagination,
+      } as unknown as NonNullable<Json>,
     };
     const query = data.id
       ? context.supabase.from("scraper_recipes").update(row).eq("id", data.id).select("id").single()
@@ -59,7 +53,7 @@ export const runRecipe = createServerFn({ method: "POST" })
       .eq("id", data.id)
       .maybeSingle();
     if (error || !recipe) throw new Error("We couldn't find that scraper.");
-    const fields = z.array(fieldSchema).parse(recipe.fields);
+    const { fields, pagination } = savedRecipeConfigSchema.parse(recipe.fields);
     const now = new Date().toISOString();
     const startedAt = Date.now();
     const logRun = (outcome: "approved" | "caught") =>
@@ -70,36 +64,32 @@ export const runRecipe = createServerFn({ method: "POST" })
         duration_ms: Date.now() - startedAt,
       });
 
-    const got: Record<string, string | null> = {};
+    const got: Record<string, string | null | string[]> = {};
     let reason: "blocked" | "page_changed" | "missing_info" | null = null;
     let trace: string | null = null;
 
     try {
-      const page = await fetchPublicPage(recipe.start_url);
-      if (page.status === 403 || page.status === 429 || page.status === 503) {
-        reason = "blocked";
-        trace = `The site answered with ${page.status} — it probably blocked the visit.`;
-      } else if (page.status < 200 || page.status >= 300) {
-        reason = "page_changed";
-        trace = `The page answered with ${page.status}.`;
-      } else {
-        const root = parse(page.html);
-        for (const field of fields) {
-          const node = root.querySelector(field.selector);
-          const value = node
-            ? field.attr
-              ? (node.getAttribute(field.attr) ?? null)
-              : node.text.trim() || null
-            : null;
-          got[field.name] = value;
-        }
-      }
+      const crawl = await crawlPages({
+        startUrl: recipe.start_url,
+        maxPages: pagination.maxPages,
+        fetchPage: fetchPublicPage,
+        extract: (html) => extractFields(html, fields),
+        findNext: (html, currentUrl) =>
+          pagination.nextSelector ? nextPageUrl(html, pagination.nextSelector, currentUrl) : null,
+        merge: (current, next) => mergePageFields(current ?? {}, next, fields),
+      });
+      Object.assign(got, crawl.data);
     } catch (err) {
       reason = "blocked";
       trace = err instanceof Error ? err.message : "We couldn't open the page.";
     }
 
-    const missing = fields.map((f) => f.name).filter((name) => !got[name]);
+    const missing = fields
+      .map((field) => field.name)
+      .filter((name) => {
+        const value = got[name];
+        return Array.isArray(value) ? value.length === 0 : !value;
+      });
     if (!reason && missing.length === fields.length) {
       reason = "page_changed";
       trace = "None of the fields were found — the page layout may have changed.";
@@ -109,12 +99,15 @@ export const runRecipe = createServerFn({ method: "POST" })
     }
 
     if (!reason) {
-      const { error: saveError } = await context.supabase
-        .from("scraped_warehouse")
-        .upsert(
-          { owner_id: context.userId, site: recipe.site, url: recipe.start_url, data: got as Json },
-          { onConflict: "owner_id,url" },
-        );
+      const { error: saveError } = await context.supabase.from("scraped_warehouse").upsert(
+        {
+          owner_id: context.userId,
+          site: recipe.site,
+          url: recipe.start_url,
+          data: got as unknown as NonNullable<Json>,
+        },
+        { onConflict: "owner_id,url" },
+      );
       if (saveError)
         throw new Error("The scrape worked, but we couldn't save it. Please try again.");
       await context.supabase
@@ -142,7 +135,7 @@ export const runRecipe = createServerFn({ method: "POST" })
         url: recipe.start_url,
         error_type: reason,
         error_trace: trace,
-        raw_payload: got as Json,
+        raw_payload: got as unknown as NonNullable<Json>,
         missing_fields: missing,
       })
       .select("id")

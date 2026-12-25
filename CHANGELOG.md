@@ -2,6 +2,33 @@
 
 All notable changes to Catchbox. Dates are DD/MM/YYYY.
 
+## Unreleased
+
+### Fixed
+
+- AI suggestions now register the Vercel AI Gateway provider (the "Suggest values" action no longer fails with a missing provider).
+- A catch can no longer be approved while required missing fields are empty (blocked in the UI and enforced by the database).
+- Scraper history counts now use the same 30-day window for runs and approved records.
+
+### Changed
+
+- Demo examples are seeded once per browser instead of on every queue load.
+- Queue supports filtering (site/URL, reason) and "Show more" pagination.
+- Fix screen shows original-vs-current values context and AI suggestion confidence/evidence.
+- `.env.example` includes `VERCEL_OIDC_TOKEN` and optional alert-email env vars.
+
+### Security
+
+- Revoked unintended public execute access to a stray `public.rls_auto_enable()` SECURITY DEFINER function (migration).
+- `ingest_catch` enforces a basic per-owner rate limit (60 catches per 10 minutes).
+- Approvals record `resolved_by` and `resolution_source` (manual / ai_assisted).
+
+### Developer
+
+- Added `node --test` unit tests (formatting, ingest schema, suggest guardrails) and a CI test step.
+- Added `@ai-sdk/gateway` as a direct dependency and declared the Node engine requirement in `package.json`.
+- Added alert-email delivery module/server function (Resend, owner-config) and beta runbook docs.
+
 ## 1.0.0 — 30/09/2026
 
 The first release that runs on its own infrastructure: Vercel for hosting, Supabase for the database and sign-in. Live at <https://catch-box.vercel.app>.

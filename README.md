@@ -1,14 +1,14 @@
-# Catchbox
+﻿# Catchbox
 
 [![CI](https://github.com/JawadulHadi/catch-box/actions/workflows/ci.yml/badge.svg)](https://github.com/JawadulHadi/catch-box/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![Live on Vercel](https://img.shields.io/badge/live-catch--box.vercel.app-black)](https://catch-box.vercel.app)
 
-Scrapers break quietly: a site changes its layout, throws up a "prove you're human" page, or hands back a page missing the one field you needed — and most scrapers either crash or save garbage without telling anyone. Catchbox is the step in between: every failed scrape lands in an inbox, a person fixes it in seconds, and only approved records ever count as real data.
+**Catchbox catches scraper failures before they become bad data.** When a site changes its layout, blocks a request, or returns incomplete fields, Catchbox turns the failed run into a reviewable case. See what was captured, fix what is missing, and approve the record only when it is ready to use.
 
-> When your scraper gets confused, a person fixes it before bad data ever reaches you.
+> Catch failures. Review the data. Approve with confidence.
 
-**Live:** <https://catch-box.vercel.app>
+**Live:** [https://catch-box.vercel.app](https://catch-box.vercel.app)
 
 ## The screens
 
@@ -49,7 +49,7 @@ That's 20 combinations, with 8 featured ones to start from. Your choice is saved
 | --------------- | ----------------------------------------------------------------------------------------------------------- |
 | App             | TanStack Start (React 19, server rendering), Tailwind v4, the Catchbox design system in `src/design-system` |
 | Hosting         | Vercel. Nitro builds `.vercel/output` during the Vercel build (`vercel.json`)                               |
-| Database & auth | Supabase project `xdoofqcilrozsiwxmomw`. Sessions live in cookies (`@supabase/ssr`)                         |
+| Database & auth | Supabase project `nmebcsspxvkswmspgdgm`. Sessions live in cookies (`@supabase/ssr`)                         |
 | AI suggestions  | Vercel AI Gateway, `anthropic/claude-sonnet-5.5` by default (set `AI_MODEL` to change it)                   |
 | Google Sheets   | Google OAuth directly, `drive.file` scope, refresh tokens encrypted with AES-256-GCM                        |
 
@@ -78,26 +78,26 @@ The wiki pages live in `docs/wiki` and are published to the [GitHub wiki](https:
 ### Steps
 
 ```bash
-cp .env.example .env          # then fill it in — see Settings
+cp .env.example .env          # then fill it in â€” see Settings
 bun install --frozen-lockfile # installs exactly what bun.lock lists
 bun run check-env             # says what's missing and what that switches off
 bun run dev
 ```
 
-The app runs at <http://localhost:8080>. Use `bun add <package>` to add packages — not npm, which writes a second lockfile.
+The app runs at [http://localhost:8080](http://localhost:8080). Use `bun add <package>` to add packages â€” not npm, which writes a second lockfile.
 
 ### Settings
 
-| Variable                                    | Needed for                                   | Where it comes from                                                                    |
-| ------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `VITE_SUPABASE_URL`                         | Required. Everything                         | Supabase → Project Settings → API                                                      |
-| `VITE_SUPABASE_PUBLISHABLE_KEY`             | Required. Everything                         | Supabase → Project Settings → API keys (`sb_publishable_…`, safe in the browser)       |
-| `AI_GATEWAY_API_KEY` or `VERCEL_OIDC_TOKEN` | "Suggest values" on Fix it (local runs only) | `vercel env pull .env.local` (token lasts 12 hours), or Vercel → AI Gateway → API keys |
-| `AI_MODEL`                                  | Optional. Which model suggests values        | Any AI Gateway model id                                                                |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`  | "Connect Google Sheets" on Approved data     | Google Cloud → APIs & Services → Credentials (see below)                               |
-| `TOKEN_ENCRYPTION_KEY`                      | Encrypting stored Google connections         | `openssl rand -base64 32`; use the same value everywhere that shares the database      |
+| Variable                                    | Needed for                                   | Where it comes from                                                                        |
+| ------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `VITE_SUPABASE_URL`                         | Required. Everything                         | Supabase â†’ Project Settings â†’ API                                                      |
+| `VITE_SUPABASE_PUBLISHABLE_KEY`             | Required. Everything                         | Supabase â†’ Project Settings â†’ API keys (`sb_publishable_â€¦`, safe in the browser)     |
+| `AI_GATEWAY_API_KEY` or `VERCEL_OIDC_TOKEN` | "Suggest values" on Fix it (local runs only) | `vercel env pull .env.local` (token lasts 12 hours), or Vercel â†’ AI Gateway â†’ API keys |
+| `AI_MODEL`                                  | Optional. Which model suggests values        | Any AI Gateway model id                                                                    |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`  | "Connect Google Sheets" on Approved data     | Google Cloud â†’ APIs & Services â†’ Credentials (see below)                               |
+| `TOKEN_ENCRYPTION_KEY`                      | Encrypting stored Google connections         | `openssl rand -base64 32`; use the same value everywhere that shares the database          |
 
-`.env` and `.env.local` are git-ignored. On Vercel the same variables live under Project → Settings → Environment Variables; the Supabase pair and `TOKEN_ENCRYPTION_KEY` are already set there.
+`.env` and `.env.local` are git-ignored. On Vercel the same variables live under Project â†’ Settings â†’ Environment Variables; the Supabase pair and `TOKEN_ENCRYPTION_KEY` are already set there.
 
 ### Other commands
 
@@ -114,11 +114,12 @@ bun run check-env  # check local settings
 
 ### Sign-in
 
-- **Email links** work now. Supabase's built-in email sender only delivers to members of the Supabase team and allows a few emails an hour. To let anyone sign in, add your own SMTP server under Supabase → Authentication → Emails → SMTP settings.
+- **Email links** work now. Supabase's built-in email sender only delivers to members of the Supabase team and allows a few emails an hour. To let anyone sign in, add your own SMTP server under Supabase â†’ Authentication â†’ Emails â†’ SMTP settings.
 - **Google** needs a Google OAuth client:
-  1. Google Cloud → APIs & Services → Credentials → Create credentials → OAuth client ID → **Web application**.
-  2. Authorized redirect URI: `https://xdoofqcilrozsiwxmomw.supabase.co/auth/v1/callback`.
-  3. Supabase → Authentication → Sign In / Providers → **Google**: switch it on and paste the client ID and secret.
+
+  1. Google Cloud â†’ APIs & Services â†’ Credentials â†’ Create credentials â†’ OAuth client ID â†’ **Web application**.
+  2. Authorized redirect URI: `https://nmebcsspxvkswmspgdgm.supabase.co/auth/v1/callback`.
+  3. Supabase â†’ Authentication â†’ Sign In / Providers â†’ **Google**: switch it on and paste the client ID and secret.
 
   The Google button appears on the sign-in page by itself once Supabase reports the provider is on.
 
@@ -128,7 +129,7 @@ Supabase already allows sign-in links back to `https://catch-box.vercel.app`, pr
 
 Use the same Google OAuth client (or another one):
 
-1. Google Cloud → APIs & Services → Library: enable the **Google Sheets API**.
+1. Google Cloud â†’ APIs & Services â†’ Library: enable the **Google Sheets API**.
 2. Add authorized redirect URIs `https://catch-box.vercel.app/oauth/google-sheets/return` and `http://localhost:8080/oauth/google-sheets/return`.
 3. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on Vercel (and in `.env`), then redeploy.
 
@@ -136,17 +137,17 @@ Until then, Approved data says Sheets isn't set up, and CSV download still works
 
 ### AI suggestions
 
-The code is live: on Vercel it signs in to AI Gateway with the deployment's own OIDC token, so no key is stored. Vercel only serves AI Gateway requests once the team has a card on file, which also unlocks the free monthly credits: Vercel → AI Gateway → add a card. Until then, "Suggest values" says so.
+The code is live: on Vercel it signs in to AI Gateway with the deployment's own OIDC token, so no key is stored. Vercel only serves AI Gateway requests once the team has a card on file, which also unlocks the free monthly credits: Vercel â†’ AI Gateway â†’ add a card. Until then, "Suggest values" says so.
 
 ## Database
 
 The schema lives in `supabase/migrations/` and is already applied to the project. Link the folder to the project once per clone (the link is stored in the git-ignored `supabase/.temp`), then create, apply and type each change:
 
 ```bash
-npx supabase link --project-ref xdoofqcilrozsiwxmomw   # once per clone
+npx supabase link --project-ref nmebcsspxvkswmspgdgm   # once per clone
 npx supabase migration new add_something              # creates a correctly named file
 npx supabase db push                                   # applies anything not yet applied
-npx supabase gen types typescript --project-id xdoofqcilrozsiwxmomw > src/integrations/supabase/types.ts
+npx supabase gen types typescript --project-id nmebcsspxvkswmspgdgm > src/integrations/supabase/types.ts
 ```
 
 `npx supabase migration list` shows local and remote side by side; each file's timestamp must match the version the database recorded.
@@ -180,20 +181,22 @@ Under the hood, it posts to `POST /api/public/triage/ingest` with an `x-ingest-k
 
 Only `url` is required. `reason` is one of `page_changed`, `blocked`, `missing_info` or `other`, and `site` defaults to the page's host. Every answer is JSON:
 
-| Status | Meaning                                           |
-| ------ | ------------------------------------------------- |
-| 201    | Saved — `{ "ok": true, "id": "…" }`               |
-| 400    | The body isn't valid JSON or doesn't match the above  |
-| 401    | The `x-ingest-key` header is missing or not valid |
-| 413    | The body is over 256 KB                           |
-| 500    | Catchbox couldn't save it; try again shortly      |
-| 503    | This Catchbox isn't connected to its database yet |
+| Status | Meaning                                              |
+| ------ | ---------------------------------------------------- |
+| 201    | Saved â€” `{ "ok": true, "id": "â€¦" }`              |
+| 400    | The body isn't valid JSON or doesn't match the above |
+| 401    | The `x-ingest-key` header is missing or not valid    |
+| 413    | The body is over 256 KB                              |
+| 500    | Catchbox couldn't save it; try again shortly         |
+| 503    | This Catchbox isn't connected to its database yet    |
 
-_The endpoint works out who the failure belongs to from the key alone — a caller can never claim someone else's account._
+_The endpoint works out who the failure belongs to from the key alone â€” a caller can never claim someone else's account._
 
-## License 
- [MIT](./LICENSE) © 2026,
+## License
+
+[MIT](./LICENSE) Â© 2026,
+
 <p align="left" style="font-family: system-ui, sans-serif; color: #333; line-height: 1.6;">
-  Built by <strong>Jawad Ul Hadi</strong> | Backend Lead &amp; Architect — AI-First Systems Design &amp; Generative AI · 
+  Built by <strong>Jawad Ul Hadi</strong> | Backend Lead & Architect â€” AI-First Systems Design & Generative AI Â·
   <a href="https://gravatar.com/juhbukhari" target="_blank" rel="noopener noreferrer" style="color: #0066cc; text-decoration: none; font-weight: 500;">Let's Connect</a>
 </p>

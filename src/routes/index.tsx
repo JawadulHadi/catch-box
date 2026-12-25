@@ -1,26 +1,38 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Check, Inbox, ShieldCheck, Wrench } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  Inbox,
+  ShieldCheck,
+  Wrench,
+  Database,
+  AlertTriangle,
+} from "lucide-react";
+import { useState } from "react";
 
 import { Button } from "@/design-system/catchbox/components/button";
 import { Card } from "@/design-system/catchbox/components/card";
 import { Badge } from "@/design-system/catchbox/components/badge";
 import { CatchboxMark } from "@/design-system/catchbox/components/catchbox-mark";
 import { AppearanceMenu } from "@/components/appearance-menu";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/design-system/catchbox/components/tabs";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Catchbox — a safety net for your scrapers" },
+      { title: "Catchbox — catch scraper failures before they become bad data" },
       {
         name: "description",
         content:
-          "When your scraper gets confused, a person fixes it before bad data ever reaches you. Failed scrapes land in an inbox, get fixed in seconds, and only then become usable data.",
+          "Catchbox turns failed and incomplete web scrapes into reviewable cases, so you can fix missing data and approve only records you trust.",
       },
-      { property: "og:title", content: "Catchbox — a safety net for your scrapers" },
+      {
+        property: "og:title",
+        content: "Catchbox — catch scraper failures before they become bad data",
+      },
       {
         property: "og:description",
-        content:
-          "Failed scrapes land in an inbox, get fixed in seconds, and only then become usable data.",
+        content: "Review failed scrapes, fill missing fields, and approve only records you trust.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -69,6 +81,8 @@ const steps = [
 ];
 
 function Landing() {
+  const [walkthroughStep, setWalkthroughStep] = useState("failed");
+
   return (
     <div className="min-h-screen">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-6 lg:px-10">
@@ -91,33 +105,33 @@ function Landing() {
               variant="outline"
               className="border-primary/40 bg-primary/10 font-normal text-primary"
             >
-              A safety net for web scrapers
+              Human-in-the-loop recovery for web scrapers
             </Badge>
             <h1 className="mt-6 text-4xl leading-tight font-semibold text-balance lg:text-5xl">
-              When your scraper gets confused, a person fixes it before bad data ever reaches you.
+              Catch scraper failures before they become bad data.
             </h1>
             <p className="mt-6 max-w-xl text-base leading-relaxed text-muted-foreground">
-              Scrapers break quietly. A site changes its layout, throws up a "prove you're human"
-              page, or hands back a page missing the one thing you needed — and most scrapers either
-              crash or save garbage without telling anyone. Catchbox is the step in between.
+              When a site changes, blocks a request, or leaves fields empty, Catchbox turns that run
+              into a reviewable case. See what was captured, fill what is missing, and approve the
+              record only when it is ready to use.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Button asChild size="lg">
                 <Link to="/auth">
-                  Start free
+                  Get started
                   <ArrowRight className="size-4" />
                 </Link>
               </Button>
               <span className="text-sm text-muted-foreground">
-                Sign in with Google · takes a few seconds
+                Connect an existing scraper with your personal Catchbox key.
               </span>
             </div>
             <ul className="mt-8 grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
               {[
-                "Nothing broken reaches your data",
-                "Fix a catch in one screen",
-                "Your data stays private to you",
-                "Download everything as a spreadsheet",
+                "Keep failed records out of approved data",
+                "See what failed and why",
+                "Review missing fields in one place",
+                "Export approved data as a spreadsheet",
               ].map((item) => (
                 <li key={item} className="flex items-center gap-2">
                   <Check className="size-4 text-primary" />
@@ -130,8 +144,8 @@ function Landing() {
           <Card className="overflow-hidden border-border bg-card p-0">
             <div className="flex items-center justify-between border-b border-border px-5 py-4">
               <div>
-                <p className="font-display text-sm font-semibold">Needs a quick look</p>
-                <p className="text-xs text-muted-foreground">3 waiting · newest first</p>
+                <p className="font-display text-sm font-semibold">Example recovery inbox</p>
+                <p className="text-xs text-muted-foreground">Failed runs, ready for review</p>
               </div>
               <Inbox className="size-4 text-primary" />
             </div>
@@ -145,9 +159,134 @@ function Landing() {
               ))}
             </ul>
             <div className="border-t border-border bg-surface px-5 py-4 text-xs text-muted-foreground">
-              This is what your inbox looks like once your scraper is plugged in.
+              Example cases show how Catchbox surfaces scrape failures for review.
             </div>
           </Card>
+        </section>
+
+        <section className="border-t border-border bg-sidebar/60">
+          <div className="mx-auto max-w-6xl px-5 py-16 lg:px-10">
+            <div className="max-w-2xl">
+              <Badge
+                variant="outline"
+                className="border-primary/40 bg-primary/10 font-normal text-primary"
+              >
+                Product walkthrough
+              </Badge>
+              <h2 className="mt-4 text-2xl font-semibold lg:text-3xl">
+                From failed scrape to trusted record
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                Follow one example through Catchbox. This is a guided product illustration, not a
+                live account.
+              </p>
+            </div>
+            <Tabs value={walkthroughStep} onValueChange={setWalkthroughStep} className="mt-8">
+              <TabsList className="grid h-auto w-full grid-cols-3 gap-1 sm:w-auto">
+                <TabsTrigger value="failed" className="min-h-10 px-2 text-xs sm:px-4 sm:text-sm">
+                  1. Catch
+                </TabsTrigger>
+                <TabsTrigger value="review" className="min-h-10 px-2 text-xs sm:px-4 sm:text-sm">
+                  2. Review
+                </TabsTrigger>
+                <TabsTrigger value="approved" className="min-h-10 px-2 text-xs sm:px-4 sm:text-sm">
+                  3. Approve
+                </TabsTrigger>
+              </TabsList>
+              <Card className="mt-5 grid gap-6 border-border bg-card p-5 sm:p-7 md:grid-cols-[1fr_1.2fr] md:items-center">
+                <div className="min-w-0">
+                  <p className="font-mono text-xs text-muted-foreground">
+                    books.toscrape.com · product page
+                  </p>
+                  {walkthroughStep === "failed" ? (
+                    <>
+                      <h3 className="mt-3 flex items-center gap-2 text-lg font-semibold">
+                        <AlertTriangle className="size-5 text-warning" /> Price selector stopped
+                        matching
+                      </h3>
+                      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                        The scraper found the title and stock, but the site moved the price markup.
+                        Catchbox records the failure and keeps the incomplete record out of approved
+                        data.
+                      </p>
+                    </>
+                  ) : walkthroughStep === "review" ? (
+                    <>
+                      <h3 className="mt-3 flex items-center gap-2 text-lg font-semibold">
+                        <Wrench className="size-5 text-primary" /> Inspect and repair the catch
+                      </h3>
+                      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                        The review screen shows captured fields, the missing price, and the failure
+                        reason. A person fills the gap and checks the result before approval.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <h3 className="mt-3 flex items-center gap-2 text-lg font-semibold">
+                        <ShieldCheck className="size-5 text-primary" /> Approved data stays
+                        intentional
+                      </h3>
+                      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                        After approval, the corrected record joins the usable dataset and can be
+                        exported. Unresolved catches remain in the review queue.
+                      </p>
+                    </>
+                  )}
+                </div>
+                <div className="rounded-xl border border-border bg-surface p-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
+                    <p className="text-sm font-semibold">
+                      {walkthroughStep === "approved"
+                        ? "Approved record"
+                        : walkthroughStep === "review"
+                          ? "Review catch"
+                          : "Needs a quick look"}
+                    </p>
+                    {walkthroughStep === "approved" ? (
+                      <Badge variant="outline" className="text-primary">
+                        Approved
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline" className="text-warning">
+                        Needs review
+                      </Badge>
+                    )}
+                  </div>
+                  <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+                    <dt className="text-muted-foreground">Title</dt>
+                    <dd className="break-words">The Black Maria</dd>
+                    <dt className="text-muted-foreground">Price</dt>
+                    <dd className="break-words">
+                      {walkthroughStep === "failed" ? (
+                        <span className="text-destructive">
+                          Missing · selector no longer matches
+                        </span>
+                      ) : walkthroughStep === "review" ? (
+                        <span>
+                          £35.75{" "}
+                          <span className="text-xs text-muted-foreground">entered for review</span>
+                        </span>
+                      ) : (
+                        <span>£35.75</span>
+                      )}
+                    </dd>
+                    <dt className="text-muted-foreground">Stock</dt>
+                    <dd className="break-words">In stock (12 available)</dd>
+                  </dl>
+                  <div className="mt-4 flex items-center gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
+                    {walkthroughStep === "approved" ? (
+                      <Database className="size-4 text-primary" />
+                    ) : (
+                      <Inbox className="size-4 text-primary" />
+                    )}
+                    {walkthroughStep === "approved"
+                      ? "Saved to approved data"
+                      : "Incomplete data held from approval"}
+                  </div>
+                </div>
+              </Card>
+            </Tabs>
+          </div>
         </section>
 
         <section className="glass border-t border-border bg-sidebar">
@@ -170,15 +309,15 @@ function Landing() {
 
         <section className="mx-auto max-w-6xl px-5 py-20 text-center lg:px-10">
           <h2 className="text-3xl font-semibold text-balance">
-            Save yourself a bad afternoon of debugging.
+            Keep unreliable scrape results from slipping into your data.
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-muted-foreground">
-            Plug your scraper in with one key and one snippet. The next time something breaks,
-            you'll know before your data does.
+            Connect your scraper with a personal key. When a run fails or returns incomplete data,
+            Catchbox gives you a clear place to review and resolve it.
           </p>
           <Button asChild size="lg" className="mt-8">
             <Link to="/auth">
-              Start free
+              Get started
               <ArrowRight className="size-4" />
             </Link>
           </Button>
@@ -188,7 +327,7 @@ function Landing() {
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-6 text-sm text-muted-foreground lg:px-10">
           <span>Catchbox</span>
-          <span>Your data is private to your account.</span>
+          <span>Catch failures. Review the data. Approve with confidence.</span>
         </div>
       </footer>
     </div>

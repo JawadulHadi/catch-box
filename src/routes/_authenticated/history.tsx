@@ -25,7 +25,7 @@ export const Route = createFileRoute("/_authenticated/history")({
   component: HistoryPage,
 });
 
-const numberFormat = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 });
+const numberFormat = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 });
 
 function formatDuration(ms: number | null): string {
   if (ms === null) return "—";

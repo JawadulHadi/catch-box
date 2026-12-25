@@ -1,4 +1,5 @@
 import type { createSupabaseServerClient } from "@/integrations/supabase/client.server";
+import { formatDate } from "./format";
 import { accessToken, googleSheetsConfigured, ReconnectRequiredError } from "./google.server";
 
 type SupabaseServer = ReturnType<typeof createSupabaseServerClient>;
@@ -10,11 +11,6 @@ export type SyncResult =
   | { status: "synced"; rows: number }
   | { status: "not_connected" }
   | { status: "reconnect_required" };
-
-function formatDate(iso: string): string {
-  const d = new Date(iso);
-  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
-}
 
 async function recordResult(supabase: SupabaseServer, userId: string, error: string | null) {
   await supabase

@@ -132,10 +132,6 @@ export function isSameTheme(a: ThemeSelection, b: ThemeSelection): boolean {
   return a.mode === b.mode && a.accent === b.accent && a.surface === b.surface;
 }
 
-export function findThemePreset(selection: ThemeSelection): ThemePreset | undefined {
-  return themePresets.find((preset) => isSameTheme(preset, selection));
-}
-
 /** The class and data attributes that put an element (and its children) in a theme. */
 export function themeAttributes(selection: ThemeSelection): {
   className: ThemeMode;
