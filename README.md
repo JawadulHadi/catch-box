@@ -3,12 +3,14 @@
 [![CI](https://github.com/JawadulHadi/catch-box/actions/workflows/ci.yml/badge.svg)](https://github.com/JawadulHadi/catch-box/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![Live on Vercel](https://img.shields.io/badge/live-catch--box.vercel.app-black)](https://catch-box.vercel.app)
+[![CI](https://github.com/JawadulHadi/catch-box/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JawadulHadi/catch-box/actions/workflows/ci.yml)
 
 **Catchbox catches scraper failures before they become bad data.** When a site changes its layout, blocks a request, or returns incomplete fields, Catchbox turns the failed run into a reviewable case. See what was captured, fix what is missing, and approve the record only when it is ready to use.
 
 > Catch failures. Review the data. Approve with confidence.
 
 **Live:** [https://catch-box.vercel.app](https://catch-box.vercel.app)
+
 
 ## The screens
 
