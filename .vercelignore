@@ -1,4 +1,5 @@
-# Vercel installs and builds from source; never upload local builds or secrets.
+# Vercel installs and builds from source; never upload local builds or secrets
+
 node_modules
 .output
 .tanstack
