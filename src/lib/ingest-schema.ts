@@ -10,7 +10,7 @@ export const ingestPayloadSchema = z.object({
     .regex(/^https?:\/\//i, "Use an http(s) address"),
   site: z.string().min(1).max(200).optional(),
   reason: z.enum(["page_changed", "blocked", "missing_info", "other"]).optional(),
-  got: z.record(z.unknown()).optional(),
+  got: z.record(z.string(), z.unknown()).optional(),
   missing: z.array(z.string().max(120)).max(50).optional(),
   error: z.string().max(8000).optional(),
 });
